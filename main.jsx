@@ -21,7 +21,7 @@ const products = [
     'topper-3d-disco',
     'Topper 3D',
     'Fiestas',
-    'Para la torta, con foto, edad y colores a tu gusto.',
+    'Lo personalizamos con tu foto, edad y colores favoritos.',
   ],
   [
     'kit-party-strawberry-24',
@@ -450,13 +450,15 @@ function App() {
           {!reduce && <ColorBends />}
           <div className="wrap intro">
             <div className="copy">
-              <div className="over">{star} Papelería creativa en Caracas</div>
-              <h1 aria-label="Tu fiesta, a tu estilo.">
+              <div className="over">
+                {star} Papelería personalizada · Caracas
+              </div>
+              <h1 aria-label="Tus fotos, hechas fiesta.">
                 {reduce ? (
-                  <span style={{ display: 'block' }}>Tu fiesta,</span>
+                  <span style={{ display: 'block' }}>Tus fotos,</span>
                 ) : (
                   <BlurText
-                    text="Tu fiesta,"
+                    text="Tus fotos,"
                     delay={64}
                     distance={12}
                     blur={5}
@@ -464,7 +466,7 @@ function App() {
                   />
                 )}
                 <em>
-                  a tu estilo.
+                  hechas fiesta.
                   <svg
                     viewBox="0 0 410 24"
                     preserveAspectRatio="none"
@@ -481,7 +483,8 @@ function App() {
                 </em>
               </h1>
               <p>
-                Toppers, gorritos con tus fotos y kits para imprimir en casa.
+                Envíanos tus fotos por WhatsApp y diseñamos gorritos, toppers y
+                cajitas a juego.
               </p>
               <div className="actions">
                 <a
@@ -489,7 +492,7 @@ function App() {
                   href="#creaciones"
                   onClick={() => setFilter('Todo')}
                 >
-                  Ver creaciones <Icon />
+                  Ver diseños <Icon />
                 </a>
               </div>
             </div>

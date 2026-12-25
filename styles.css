@@ -142,108 +142,75 @@ footer a {
 nav a:hover {
   color: var(--purple);
 }
-/* Ticket stock and a detachable stub, cut around the perforation. */
+/* Studio actions */
 .cta {
-  --stock: #6932bb;
-  --stub: 56px;
-  --cut: 5px;
-  --seam: calc(100% - var(--stub));
-  --edge: #43167e;
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  gap: 15px;
+  min-height: 54px;
   max-width: 100%;
-  padding: 9px calc(var(--stub) + 24px) 9px 24px;
-  font-weight: 740;
-  letter-spacing: -0.02em;
+  padding: 10px 25px;
+  background: #6030a8;
+  border: 1px solid #51268f;
+  border-radius: 12px;
+  color: var(--paper);
+  font-size: 17px;
+  font-weight: 670;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
   text-align: center;
-  line-height: 1.2;
   overflow-wrap: anywhere;
-  color: white;
-  filter: drop-shadow(0 3px 0 var(--edge));
   transition:
-    translate 0.18s var(--ease),
-    filter 0.18s var(--ease);
+    background-color 0.18s,
+    transform 0.16s var(--ease);
 }
-.cta::before,
-.cta::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-}
-.cta::before {
-  inset: 0;
-  z-index: -1;
-  background: var(--stock);
-  border-radius: 7px;
-  mask:
-    radial-gradient(
-        circle at var(--seam) 0,
-        transparent var(--cut),
-        black calc(var(--cut) + 0.75px)
-      )
-      top/100% 51% no-repeat,
-    radial-gradient(
-        circle at var(--seam) 100%,
-        transparent var(--cut),
-        black calc(var(--cut) + 0.75px)
-      )
-      bottom/100% 51% no-repeat;
-}
-.cta::after {
-  left: var(--seam);
-  top: 9px;
-  bottom: 9px;
-  width: 1.5px;
-  background: repeating-linear-gradient(
-    currentColor 0 4px,
-    transparent 4px 8px
-  );
-  opacity: 0.56;
+.actions .cta,
+.kit .cta {
+  border-radius: 11px;
+  font:
+    italic 560 21px/1.2 'Fraunces Variable',
+    serif;
 }
 .cta svg {
-  position: absolute;
-  right: 0;
-  width: var(--stub);
-  height: 23px;
-  transition: transform 0.22s var(--ease);
+  transition: transform 0.21s var(--ease);
 }
 .actions .cta svg {
-  height: 25px;
-  color: #ffea99;
+  color: #ffe8ac;
 }
 .bar .cta {
-  --stock: #29163e;
-  --edge: #180a29;
-  --stub: 43px;
-  --cut: 4px;
   min-height: 44px;
+  padding: 8px 17px;
+  gap: 8px;
+  border-color: currentColor;
+  background: transparent;
+  color: #351c50;
   font-size: 15px;
-  padding-inline: 17px calc(17px + var(--stub));
-  filter: drop-shadow(0 2px 0 var(--edge));
+  border-radius: 10px;
 }
 .bar .cta svg {
-  height: 19px;
+  width: 18px;
+  height: 18px;
 }
 @media (hover: hover) and (pointer: fine) {
   .cta:hover {
-    translate: 0 -2px;
-    filter: drop-shadow(0 4px 0 var(--edge));
+    background: #48217f;
   }
-  .cta:hover svg {
-    transform: rotate(-8deg);
+  .bar .cta:hover {
+    background: #eadcfa;
   }
   .actions .cta:hover svg {
-    transform: translateX(3px) rotate(-5deg);
+    transform: translateX(4px);
+  }
+  .kit .cta:hover svg {
+    transform: translate(2px, -2px);
+  }
+  footer .cta:hover {
+    background: #ffe593;
   }
 }
 .cta:active {
-  transform: none;
-  translate: 0 2px;
-  filter: drop-shadow(0 0 0 var(--edge));
+  transform: scale(0.98);
 }
 @media (forced-colors: active) {
   .cta {
@@ -296,7 +263,7 @@ h3 {
   line-height: 1.03;
 }
 h1 {
-  font-size: clamp(72px, 7.8vw, 118px);
+  font-size: clamp(68px, 7.25vw, 112px);
   font-weight: 850;
   margin: 26px 0 34px;
   line-height: 0.99;
@@ -309,13 +276,13 @@ em {
 h1 em {
   position: relative;
   white-space: nowrap;
-  font-size: 0.96em;
+  font-size: 0.87em;
 }
 h1 em svg {
   width: 76%;
   height: 0.21em;
   position: absolute;
-  bottom: -0.04em;
+  bottom: -0.22em;
   right: 1%;
   stroke-dasharray: 600;
   animation: write 0.52s var(--ease) 0.52s backwards;
@@ -332,6 +299,7 @@ p {
   max-width: 48ch;
 }
 .copy p {
+  text-wrap: balance;
   width: 93%;
   max-width: 43ch;
 }
@@ -588,8 +556,8 @@ footer {
   text-align: center;
 }
 footer .cta {
-  --stock: #ffdb52;
-  --edge: #d69225;
+  background: #ffdb52;
+  border-color: #ffdb52;
   color: #27183b;
   margin: 28px auto 60px;
 }
@@ -751,8 +719,7 @@ textarea {
   .bar .cta {
     min-height: 44px;
     font-size: 14px;
-    --stub: 39px;
-    padding-inline: 12px calc(var(--stub) + 12px);
+    padding-inline: 12px;
   }
   .intro {
     display: flex;
@@ -776,7 +743,7 @@ textarea {
     height: 16px;
   }
   h1 {
-    font-size: clamp(54px, 15.2vw, 85px);
+    font-size: clamp(45px, 14vw, 85px);
     margin: 20px 0 26px;
   }
   h1 > span {
@@ -881,10 +848,12 @@ textarea {
 }
 @media (max-width: 370px) {
   .bar .cta {
-    --stub: 32px;
-    --cut: 3px;
-    padding-inline: 8px calc(var(--stub) + 8px);
+    padding-inline: 8px;
     font-size: 13px;
+  }
+  .over {
+    font-size: 10px;
+    letter-spacing: 0.055em;
   }
   .bar .cta svg {
     height: 16px;
@@ -896,15 +865,13 @@ textarea {
     bottom: -26%;
   }
   .pad .cta {
-    --stub: 44px;
-    padding-inline: 10px calc(10px + var(--stub));
+    padding-inline: 10px;
     font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cta:hover,
   .cta:active {
-    translate: none;
+    transform: none;
   }
   .cta:hover svg,
   .actions .cta:hover svg,
@@ -957,7 +924,7 @@ footer a svg:not(.star) {
     font-size: 13px;
   }
   .bar .cta {
-    padding-inline: 12px calc(var(--stub) + 12px);
+    padding-inline: 12px;
     font-size: 14px;
   }
   .bar {

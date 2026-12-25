@@ -3,5 +3,5 @@ La interacción principal es pasar las fotos del taller como un pequeño taco de
 
 El fondo Color Bends reacciona suavemente al puntero. Dos globos enmarcan el álbum sin capturar gestos y un lazo identifica los kits. Mantener despejada la columna de texto.
 
-## Botones de entrada
-Base UI aporta la interacción de los botones. Los enlaces conservan la navegación nativa. Las acciones principales tienen una entrada de papel con dos muescas y un talón separado por el troquel. El trazo coral identifica la categoría activa. La flecha del álbum comparte el gesto de la portada.
+## Acciones del estudio
+Base UI aporta la interacción de los botones. Los enlaces conservan la navegación nativa. La portada combina Fraunces cursiva con la flecha dibujada del álbum. La cotización en la cabecera se distingue por el contorno fino. El trazo coral identifica la categoría activa.
