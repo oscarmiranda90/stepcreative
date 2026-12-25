@@ -178,9 +178,9 @@ const samples = [
     background: '#ffdfbd',
   },
 ];
-function usePaperReveals(reduce, cover) {
+function usePaperReveals(reduce) {
   useEffect(() => {
-    if (cover || reduce || !window.IntersectionObserver) return;
+    if (reduce || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
@@ -195,7 +195,7 @@ function usePaperReveals(reduce, cover) {
       .querySelectorAll('.present, .steps article')
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [reduce, cover]);
+  }, [reduce]);
 }
 
 const categories = new Map([
@@ -211,108 +211,89 @@ function currentSection() {
     : 'inicio';
 }
 
-// Only the cover interprets a vertical gesture as navigation. Keep the
-// remaining momentum of that wheel gesture out of the newly opened page.
-function useCoverNavigation(enabled) {
-  useEffect(() => {
-    if (!enabled) return;
-    let touch = null,
-      distance = 0,
-      last = 0;
-    const canLeave = () =>
-      window.scrollY + window.innerHeight >=
-      document.documentElement.scrollHeight - 2;
-    const enter = () => {
-      location.hash = 'creaciones';
-    };
-    function wheel(event) {
-      if (
-        event.ctrlKey ||
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-        !canLeave()
-      )
+// Native scrolling follows the pointer. Help short gestures settle only
+// between the cover and the leading edge of the free-scrolling catalog.
+function useCoverSnap() {
+  useLayoutEffect(() => {
+    const cover = document.querySelector('.hero');
+    const sheet = document.querySelector('.catalog-sheet');
+    let distance = 0;
+    let previous = -1;
+    function paint() {
+      const progress = Math.max(0, Math.min(1, window.scrollY / distance));
+      if (progress === previous) return;
+      previous = progress;
+      cover.style.setProperty('--pull', progress);
+
+      cover.classList.toggle('covered', progress === 1);
+      if (progress >= 0.84) sheet.classList.add('arrived');
+      else if (progress < 0.08) sheet.classList.remove('arrived');
+    }
+    function measure() {
+      distance = Math.max(1, cover.parentElement.offsetHeight);
+      previous = -1;
+      paint();
+    }
+    let start = null,
+      wheelTimer,
+      wheelDelta = 0,
+      frame;
+    const snapTo = (top) =>
+      window.scrollTo({
+        top,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+    const blocked = () =>
+      document.querySelector('dialog[open],nav.open') ||
+      window.visualViewport?.scale > 1;
+    function settle(origin) {
+      const y = window.scrollY;
+      if (origin == null || y <= 0 || y >= distance || origin > distance + 1)
         return;
-      if (event.deltaY <= 0) {
-        distance = 0;
+      if (Math.abs(y - origin) < 34) return;
+      snapTo(y > origin ? distance : 0);
+    }
+    function begin(e) {
+      start = e.touches.length === 1 && !blocked() ? window.scrollY : null;
+    }
+    function end() {
+      const from = start;
+      start = null;
+      frame = requestAnimationFrame(() => settle(from));
+    }
+    function wheel(e) {
+      if (blocked() || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX))
         return;
-      }
-      event.preventDefault();
-      if (event.timeStamp - last > 160) distance = 0;
-      last = event.timeStamp;
-      distance +=
-        event.deltaY *
-        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-      if (distance < 18) return;
-      window.removeEventListener('wheel', wheel);
-      let timeout;
-      const release = () => window.removeEventListener('wheel', tail);
-      function tail(e) {
-        if (e.ctrlKey || e.deltaY <= 0) {
-          release();
-          return;
-        }
-        e.preventDefault();
-        clearTimeout(timeout);
-        timeout = setTimeout(release, 105);
-      }
-      window.addEventListener('wheel', tail, { passive: false });
-      timeout = setTimeout(release, 105);
-      setTimeout(release, 650);
-      enter();
-    }
-    function start(e) {
-      touch = e.touches.length === 1 && canLeave() ? e.touches[0] : null;
-    }
-    function move(e) {
-      if (!touch || e.touches.length !== 1) return;
-      const point = e.touches[0];
-      if (
-        e.cancelable &&
-        touch.clientY - point.clientY > Math.abs(touch.clientX - point.clientX)
-      )
-        e.preventDefault();
-    }
-    function finish(e) {
-      if (!touch || e.touches.length) return;
-      const end = e.changedTouches[0];
-      const dy = touch.clientY - end.clientY,
-        dx = Math.abs(touch.clientX - end.clientX);
-      touch = null;
-      if (dy > 42 && dy > dx * 1.35) enter();
-    }
-    function key(e) {
-      if (
-        e.defaultPrevented ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        e.shiftKey ||
-        e.repeat ||
-        !canLeave()
-      )
-        return;
-      if (e.key === ' ' && e.target.closest('button,a')) return;
-      if (['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) {
-        e.preventDefault();
-        enter();
-      }
+      if (window.scrollY > distance + 1) return;
+      wheelDelta +=
+        e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? distance : 1);
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        const delta = wheelDelta;
+        wheelDelta = 0;
+        if (Math.abs(delta) < 18 || window.scrollY > distance + 1) return;
+        snapTo(delta > 0 ? distance : 0);
+      }, 55);
     }
     const controller = new AbortController();
-    const signal = controller.signal;
-    window.addEventListener('wheel', wheel, { passive: false, signal });
-    window.addEventListener('touchstart', start, { passive: true, signal });
-    window.addEventListener('touchmove', move, { passive: false, signal });
-    window.addEventListener('touchend', finish, { passive: true, signal });
-    window.addEventListener(
-      'touchcancel',
-      () => {
-        touch = null;
-      },
-      { signal },
-    );
-    window.addEventListener('keydown', key, { signal });
-    return () => controller.abort();
-  }, [enabled]);
+    const options = { signal: controller.signal, passive: true };
+    window.addEventListener('touchstart', begin, options);
+    window.addEventListener('touchend', end, options);
+    window.addEventListener('wheel', wheel, options);
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(cover);
+    window.addEventListener('scroll', paint, { passive: true });
+    return () => {
+      controller.abort();
+      cancelAnimationFrame(frame);
+      clearTimeout(wheelTimer);
+      resize.disconnect();
+      window.removeEventListener('scroll', paint);
+    };
+  }, []);
 }
 
 function Quote({ item, close }) {
@@ -393,14 +374,14 @@ function Quote({ item, close }) {
   );
 }
 function App() {
-  const [section, setSection] = useState(currentSection);
-  const cover = section === 'inicio';
-  const [filter, setFilter] = useState(() => categories.get(section) ?? 'Todo'),
+  const [filter, setFilter] = useState(
+      () => categories.get(currentSection()) ?? 'Todo',
+    ),
     [modal, setModal] = useState(false),
     [menu, toggle] = useState(false),
     reduce = useReducedMotion();
-  usePaperReveals(reduce, cover);
-  useCoverNavigation(cover && modal === false && !menu);
+  usePaperReveals(reduce);
+  useCoverSnap();
   const opener = useRef(null);
   const [animateFilter, setAnimateFilter] = useState(true);
   useEffect(() => {
@@ -422,29 +403,14 @@ function App() {
       const id = currentSection();
       toggle(false);
       if (categories.has(id)) setFilter(categories.get(id));
-      setSection(id);
+      if (categories.has(id) && id !== 'creaciones') {
+        document.querySelector('.catalog-sheet').scrollIntoView();
+      }
     }
+    route();
     window.addEventListener('hashchange', route);
     return () => window.removeEventListener('hashchange', route);
   }, []);
-  const previous = useRef(null);
-  useLayoutEffect(() => {
-    const target = categories.has(section) ? 'creaciones' : section;
-    const changedPage = previous.current !== cover;
-    if (changedPage) {
-      if (target === 'inicio' || target === 'creaciones')
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      else
-        document
-          .getElementById(target)
-          ?.scrollIntoView({ behavior: 'instant' });
-      if (previous.current !== null)
-        document.querySelector('main')?.focus({ preventScroll: true });
-    } else if (categories.has(section)) {
-      window.scrollTo({ top: 0 });
-    }
-    previous.current = cover;
-  }, [section, cover]);
   return (
     <div id="inicio">
       <a className="skip" href="#contenido-principal">
@@ -469,7 +435,7 @@ function App() {
                   if (id === 'creaciones') setFilter('Todo');
                   if (id === 'tote-bags') {
                     setFilter('Tote bags');
-                    document.getElementById('creaciones')?.scrollIntoView();
+                    document.querySelector('.catalog-sheet')?.scrollIntoView();
                   }
                 }}
                 href={'#' + id}
@@ -500,7 +466,7 @@ function App() {
         </div>
       </header>
       <main id="contenido-principal" tabIndex={-1}>
-        {cover ? (
+        <div className="cover-track">
           <section className="hero">
             <LiquidDrag
               items={samples}
@@ -534,12 +500,10 @@ function App() {
               </div>
             </LiquidDrag>
           </section>
-        ) : (
-          <>
-            <section className="wrap section" id="creaciones">
-              <a href="#inicio" className="to-cover">
-                <Icon /> Portada
-              </a>
+        </div>
+        <div className="catalog-sheet" id="creaciones">
+          <div className="sheet-surface">
+            <section className="wrap section" id="catalog-grid">
               <div className="catalogHead">
                 <h2>Creaciones</h2>
                 <div
@@ -671,29 +635,28 @@ function App() {
                 ))}
               </div>
             </section>
-          </>
-        )}
-      </main>
-      {!cover && (
-        <footer>
-          <div className="wrap">
-            <h2>¿Qué vas a celebrar?</h2>
-            <Button
-              className="cta"
-              onClick={(e) => open(null, e.currentTarget)}
-            >
-              Cotizar por WhatsApp <Icon type="chat" />
-            </Button>
-            <div>
-              <Logo />
-              <a href={instagram}>
-                Instagram <Icon type="out" />
-              </a>
-              <a href="#inicio">Volver arriba</a>
-            </div>
+
+            <footer>
+              <div className="wrap">
+                <h2>¿Qué vas a celebrar?</h2>
+                <Button
+                  className="cta"
+                  onClick={(e) => open(null, e.currentTarget)}
+                >
+                  Cotizar por WhatsApp <Icon type="chat" />
+                </Button>
+                <div>
+                  <Logo />
+                  <a href={instagram}>
+                    Instagram <Icon type="out" />
+                  </a>
+                  <a href="#inicio">Volver arriba</a>
+                </div>
+              </div>
+            </footer>
           </div>
-        </footer>
-      )}
+        </div>
+      </main>
       {modal !== false && <Quote item={modal} close={() => open(false)} />}
     </div>
   );

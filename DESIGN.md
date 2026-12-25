@@ -7,4 +7,4 @@ LiquidDrag ocupa toda la portada. La frase inicial y la foto cambian juntas, y e
 Base UI aporta la interacción de los botones. Los enlaces conservan la navegación nativa. La portada combina Fraunces cursiva con la flecha dibujada del carrusel. La cotización en la cabecera se distingue por el contorno fino. La categoría activa lleva fondo lavanda.
 
 ## Navegación de portada
-La portada y el catálogo son vistas separadas. LiquidDrag responde a gestos horizontales. El gesto vertical, la rueda, el teclado o «Ver creaciones» abren el catálogo. La entrada de la galería empieza al montar la vista. A partir de ahí se usa el desplazamiento normal del navegador. «Portada» y el logo vuelven al inicio.
+La portada queda fija mientras Creaciones sube con el gesto vertical. El navegador encaja el desplazamiento entre esas dos posiciones y permite desplazarse libremente dentro del catálogo. La galería se anima al completar el gesto y se prepara de nuevo al volver arriba. LiquidDrag conserva el eje horizontal.

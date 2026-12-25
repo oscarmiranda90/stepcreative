@@ -497,7 +497,12 @@ export default function LiquidDrag({
     const stop = () => setPaused(true);
     motion.addEventListener('change', stop);
     const timer = window.setInterval(() => {
-      if (document.hidden || document.querySelector('dialog[open]')) return;
+      if (
+        document.hidden ||
+        host.closest('.covered') ||
+        document.querySelector('dialog[open]')
+      )
+        return;
       const r = host.getBoundingClientRect();
       if (r.bottom < r.height * 0.55 || r.top > innerHeight * 0.6) return;
       controls.current?.go(1);
