@@ -192,10 +192,60 @@ function usePaperReveals(reduce) {
       { threshold: 0.08 },
     );
     document
-      .querySelectorAll('.gallery button > div, .present, .steps article')
+      .querySelectorAll('.present, .steps article')
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [reduce]);
+}
+
+function useGalleryReveal(reduce, filter) {
+  useEffect(() => {
+    if (reduce || !window.IntersectionObserver) return;
+    const cards = document.querySelectorAll('.gallery button');
+    const threshold = 0.45;
+    // Observe the stationary button so the photo's entrance cannot retrigger it.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const {
+          target,
+          intersectionRatio,
+          boundingClientRect,
+          rootBounds,
+        } of entries) {
+          if (
+            boundingClientRect.top >= (rootBounds?.bottom ?? window.innerHeight)
+          ) {
+            target.classList.add('waiting');
+          } else if (
+            intersectionRatio >= threshold ||
+            boundingClientRect.top <= 0
+          ) {
+            target.classList.remove('waiting');
+          }
+        }
+      },
+      { threshold: [0, threshold] },
+    );
+
+    // Tall screens can expose an entire row before the visitor scrolls.
+    const start = () => {
+      if (window.scrollY < 64) return;
+      window.removeEventListener('scroll', start);
+      cards.forEach((card) => observer.observe(card));
+    };
+    const boundary = window.scrollY < 64 ? 0 : window.innerHeight;
+    for (const card of cards) {
+      const { top, height } = card.getBoundingClientRect();
+      card.classList.toggle('waiting', top + height * threshold > boundary);
+    }
+    window.addEventListener('scroll', start, { passive: true });
+    start();
+    return () => {
+      window.removeEventListener('scroll', start);
+      observer.disconnect();
+      cards.forEach((card) => card.classList.remove('waiting'));
+    };
+  }, [reduce, filter]);
 }
 
 function Quote({ item, close }) {
@@ -281,6 +331,7 @@ function App() {
     [menu, toggle] = useState(false),
     reduce = useReducedMotion();
   usePaperReveals(reduce);
+  useGalleryReveal(reduce, filter);
   const opener = useRef(null);
   const [animateFilter, setAnimateFilter] = useState(true);
   useEffect(() => {

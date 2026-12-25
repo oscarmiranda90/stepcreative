@@ -798,13 +798,26 @@ article b {
   display: inline-block;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .gallery button > div.unwrapped,
   .unwrapped .kitpic {
     animation: land 0.48s var(--ease) backwards;
   }
-  .gallery button:nth-child(even) > div.unwrapped {
-    animation-delay: 0.055s;
-    --angle: 2deg;
+  .gallery button > :is(div, strong) {
+    transition:
+      translate 0.58s var(--ease),
+      rotate 0.58s var(--ease),
+      opacity 0.42s ease-out;
+  }
+  .gallery button:nth-child(even) > :is(div, strong) {
+    --angle: 3deg;
+    transition-delay: 0.065s;
+  }
+  .gallery button.waiting:not(:focus-visible) > :is(div, strong) {
+    translate: 0 28px;
+    transition: none;
+  }
+  .gallery button.waiting:not(:focus-visible) > div {
+    rotate: var(--angle, -3deg);
+    opacity: 0.82;
   }
   .unwrapped .bow {
     animation: inflate 0.58s 0.15s backwards;
