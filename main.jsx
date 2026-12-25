@@ -6,7 +6,7 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import '@fontsource/caveat/latin-600.css';
 import ColorBends from './ColorBends';
-import Stack from './Stack';
+import LiquidDrag from './LiquidDrag';
 import BlurText from './BlurText';
 import './styles.css';
 
@@ -39,7 +39,7 @@ const products = [
     'kit-party-30',
     'Kit de cumpleaños',
     'Fiestas',
-    'Gorritos y toppers con tus fotos.',
+    'Cuéntanos qué le encanta a quien cumple años y para cuándo necesitas el kit. Puedes enviar las fotos y los memes por WhatsApp.',
   ],
   [
     'pinterest-party-cups',
@@ -160,7 +160,23 @@ function Balloon({ name }) {
     />
   );
 }
-const slides = [products[0], products[1], products[3], products[2]];
+const samples = [
+  ['Gorritos', 0, '#f6cedd', '#672347'],
+  ['Toppers 3D', 1, '#f6dfb5', '#562546'],
+  ['Mini toppers', 2, '#bce6df', '#193c42'],
+  ['Kit de fiesta', 4, '#cfccf7', '#422070'],
+].map(([title, id, background, color]) => ({
+  title,
+  image: image(products[id]),
+  alt: {
+    0: 'Con la cara del cumpleañero',
+    1: 'Con foto y edad en relieve',
+    2: 'Para decorar los pasapalos',
+    4: 'Gorritos y toppers a juego',
+  }[id],
+  background,
+  color,
+}));
 function usePaperReveals(reduce) {
   useEffect(() => {
     if (reduce || !window.IntersectionObserver) return;
@@ -181,98 +197,24 @@ function usePaperReveals(reduce) {
   }, [reduce]);
 }
 
-function celebrate(album) {
-  album.querySelectorAll('.snip').forEach((piece) => piece.remove());
-  const colors = ['#ff785c', '#f7bd31', '#9660fc', '#f990c7'];
-  for (let i = 0; i < 12; i++) {
-    const piece = document.createElement('i');
-    piece.className = 'snip';
-    const side = i % 2 ? 1 : -1;
-    const row = Math.floor(i / 2);
-    piece.style.left = side > 0 ? '94%' : '4%';
-    piece.style.top = side > 0 ? '20%' : '70%';
-    piece.style.background = colors[(row + i) % 4];
-    album.append(piece);
-    const x = side * (22 + row * 10),
-      y = -100 + row * 22;
-    const flight = piece.animate(
-      [
-        { transform: 'scale(0)' },
-        {
-          transform:
-            'translate(' + x + 'px,' + y + 'px) rotate(' + side * 145 + 'deg)',
-          opacity: 1,
-          offset: 0.5,
-        },
-        {
-          transform:
-            'translate(' +
-            x * 1.3 +
-            'px,' +
-            (y + 38) +
-            'px) rotate(' +
-            side * 290 +
-            'deg) scale(.45)',
-          opacity: 0,
-        },
-      ],
-      { duration: 520 + row * 26, easing: 'cubic-bezier(.15,.65,.4,1)' },
-    );
-    flight.onfinish = () => piece.remove();
-  }
-}
-function Album() {
-  const reduce = useReducedMotion(),
-    pointer = useRef(false);
-
-  const [i, set] = useState(0),
-    ref = useRef(null);
-  const next = () =>
-    ref.current
-      .querySelector('.stack')
-      .dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
-      );
+function Showcase() {
   return (
-    <div
-      className="album"
-      ref={ref}
-      onPointerDownCapture={() => (pointer.current = true)}
-      onKeyDownCapture={(e) => {
-        if (e.isTrusted) pointer.current = false;
-      }}
-    >
-      <div className="prints">
-        <Stack
-          layout="fan"
-          visible={3}
-          spread={1.5}
-          depth={0.12}
-          tilt={9}
-          radius={10}
-          threshold={55}
-          sendToBackOnClick
-          onChange={(index) => {
-            if (index !== i && pointer.current && !reduce)
-              celebrate(ref.current);
-            set(index);
-          }}
-          cards={slides.map((p) => (
-            <div className="print" key={p[0]}>
-              <img draggable="false" src={image(p)} alt={p[1]} />
-              <span>{p[1]}</span>
-            </div>
-          ))}
-        />
-        <div className="tape" />
-        <Balloon name="flower" />
-      </div>
-      <Button className="next" onClick={next} aria-label="Siguiente foto">
-        <span aria-live="polite">
-          <b key={i}>0{i + 1}</b> / 04
-        </span>
-        <Icon />
-      </Button>
+    <div className="showcase">
+      <LiquidDrag
+        items={samples}
+        ariaLabel="Trabajos de StepCreative"
+        fontFamily='"DM Sans Variable", sans-serif'
+        fontWeight={850}
+        titleSize={0.91}
+        imageSize={1.16}
+        duration={0.78}
+        dragSensitivity={1.25}
+        draggable
+        keyboard
+        showArrows
+        loop
+      />
+      <Balloon name="flower" />
       <Balloon name="star" />
     </div>
   );
@@ -292,16 +234,17 @@ function Quote({ item, close }) {
     [message, update] = useState(
       !item
         ? '¡Hola! Quiero cotizar un pedido. '
-        : item[2] === 'PDF'
-          ? '¡Hola! ¿Qué temas tienen para los kits imprimibles?'
-          : '¡Hola! ¿Cuánto cuesta ' +
-            ({
-              'topper-3d-disco': 'un topper 3D',
-              'kit-party-30': 'un kit de cumpleaños',
-              'totebag-no-te-tomes': 'una tote bag personalizada',
-            }[item[0]] ||
-              'un pedido de ' + item[1].toLocaleLowerCase('es-VE')) +
-            '? ',
+        : item[0] === 'kit-party-30'
+          ? '¡Hola! Quiero cotizar un kit de cumpleaños con fotos y memes. ¿Qué piezas puedo incluir? '
+          : item[2] === 'PDF'
+            ? '¡Hola! ¿Qué temas tienen para los kits imprimibles?'
+            : '¡Hola! ¿Cuánto cuesta ' +
+              ({
+                'topper-3d-disco': 'un topper 3D',
+                'totebag-no-te-tomes': 'una tote bag personalizada',
+              }[item[0]] ||
+                'un pedido de ' + item[1].toLocaleLowerCase('es-VE')) +
+              '? ',
     );
   useEffect(() => {
     const d = dialog.current;
@@ -450,15 +393,13 @@ function App() {
           {!reduce && <ColorBends />}
           <div className="wrap intro">
             <div className="copy">
-              <div className="over">
-                {star} Papelería personalizada · Caracas
-              </div>
-              <h1 aria-label="Tus fotos, hechas fiesta.">
+              <div className="over">{star} Kits de papelería para fiestas</div>
+              <h1 aria-label="Su fiesta, sus memes.">
                 {reduce ? (
-                  <span style={{ display: 'block' }}>Tus fotos,</span>
+                  <span style={{ display: 'block' }}>Su fiesta,</span>
                 ) : (
                   <BlurText
-                    text="Tus fotos,"
+                    text="Su fiesta,"
                     delay={64}
                     distance={12}
                     blur={5}
@@ -466,7 +407,7 @@ function App() {
                   />
                 )}
                 <em>
-                  hechas fiesta.
+                  sus memes.
                   <svg
                     viewBox="0 0 410 24"
                     preserveAspectRatio="none"
@@ -483,20 +424,22 @@ function App() {
                 </em>
               </h1>
               <p>
-                Envíanos tus fotos por WhatsApp y diseñamos gorritos, toppers y
-                cajitas a juego.
+                Hacemos gorritos, toppers y cajitas con las fotos más graciosas
+                del cumpleañero y sus temas favoritos.
               </p>
               <div className="actions">
-                <a
+                <Button
                   className="cta"
-                  href="#creaciones"
-                  onClick={() => setFilter('Todo')}
+                  onClick={(e) => open(products[4], e.currentTarget)}
                 >
-                  Ver diseños <Icon />
+                  Cotizar mi kit <Icon />
+                </Button>
+                <a className="kits-link" href="#kits">
+                  Ver kits en PDF
                 </a>
               </div>
             </div>
-            <Album />
+            <Showcase />
           </div>
         </section>
         <section className="wrap section" id="creaciones">
@@ -563,9 +506,9 @@ function App() {
             <div className="present">
               <div className="kitpic">
                 <img
-                  src={image(products[4])}
+                  src={image(products[2])}
                   loading="lazy"
-                  alt="Gorritos y toppers de cumpleaños con fotos recortadas"
+                  alt="Ejemplo de toppers impresos con tema de fresas"
                 />
               </div>
               <Balloon name="bow" />
