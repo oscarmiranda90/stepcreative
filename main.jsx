@@ -438,7 +438,7 @@ function App() {
               <div className="over">{star} Papelería creativa en Caracas</div>
               <h1 aria-label="Tu fiesta, a tu estilo.">
                 {reduce ? (
-                  'Tu fiesta,'
+                  <span style={{ display: 'block' }}>Tu fiesta,</span>
                 ) : (
                   <BlurText
                     text="Tu fiesta,"
