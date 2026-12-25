@@ -142,37 +142,114 @@ footer a {
 nav a:hover {
   color: var(--purple);
 }
+/* Ticket stock and a detachable stub, cut around the perforation. */
 .cta {
-  justify-content: center;
+  --stock: #6932bb;
+  --stub: 56px;
+  --cut: 5px;
+  --seam: calc(100% - var(--stub));
+  --edge: #43167e;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
-  min-height: 54px;
-  background: var(--purple);
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  max-width: 100%;
+  padding: 9px calc(var(--stub) + 24px) 9px 24px;
+  font-weight: 740;
+  letter-spacing: -0.02em;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   color: white;
-  padding: 0 25px;
-  border-radius: 40px;
-  font-weight: 700;
-  white-space: nowrap;
+  filter: drop-shadow(0 3px 0 var(--edge));
+  transition:
+    translate 0.18s var(--ease),
+    filter 0.18s var(--ease);
 }
-.cta svg:last-child {
-  margin-left: 14px;
+.cta::before,
+.cta::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
 }
-.cta svg:first-child {
-  margin-right: 10px;
+.cta::before {
+  inset: 0;
+  z-index: -1;
+  background: var(--stock);
+  border-radius: 7px;
+  mask:
+    radial-gradient(
+        circle at var(--seam) 0,
+        transparent var(--cut),
+        black calc(var(--cut) + 0.75px)
+      )
+      top/100% 51% no-repeat,
+    radial-gradient(
+        circle at var(--seam) 100%,
+        transparent var(--cut),
+        black calc(var(--cut) + 0.75px)
+      )
+      bottom/100% 51% no-repeat;
 }
-.cta:hover {
-  background: #54249a;
+.cta::after {
+  left: var(--seam);
+  top: 9px;
+  bottom: 9px;
+  width: 1.5px;
+  background: repeating-linear-gradient(
+    currentColor 0 4px,
+    transparent 4px 8px
+  );
+  opacity: 0.56;
+}
+.cta svg {
+  position: absolute;
+  right: 0;
+  width: var(--stub);
+  height: 23px;
+  transition: transform 0.22s var(--ease);
+}
+.actions .cta svg {
+  height: 25px;
+  color: #ffea99;
 }
 .bar .cta {
-  min-height: 46px;
+  --stock: #29163e;
+  --edge: #180a29;
+  --stub: 43px;
+  --cut: 4px;
+  min-height: 44px;
   font-size: 15px;
-  padding-inline: 21px;
-  background: #27183b;
-}
-.bar .cta:hover {
-  background: var(--purple);
+  padding-inline: 17px calc(17px + var(--stub));
+  filter: drop-shadow(0 2px 0 var(--edge));
 }
 .bar .cta svg {
-  width: 18px;
+  height: 19px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    translate: 0 -2px;
+    filter: drop-shadow(0 4px 0 var(--edge));
+  }
+  .cta:hover svg {
+    transform: rotate(-8deg);
+  }
+  .actions .cta:hover svg {
+    transform: translateX(3px) rotate(-5deg);
+  }
+}
+.cta:active {
+  transform: none;
+  translate: 0 2px;
+  filter: drop-shadow(0 0 0 var(--edge));
+}
+@media (forced-colors: active) {
+  .cta {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
 }
 .menu {
   display: none;
@@ -325,16 +402,26 @@ p {
   gap: 12px;
   min-height: 46px;
 }
-.next svg,
-.close {
-  border-radius: 50%;
-  background: var(--paper);
-  height: 44px;
-  width: 44px;
-  padding: 11px;
+.next svg {
+  width: 49px;
+  height: 32px;
+  color: var(--purple);
+  transition: transform 0.2s var(--ease);
 }
-.next:hover svg {
-  background: #ffdb52;
+.close {
+  background: var(--paper);
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #28143e24;
+}
+@media (hover: hover) and (pointer: fine) {
+  .next:hover svg {
+    transform: translateX(4px) rotate(-6deg);
+  }
+  .close:hover {
+    color: var(--purple);
+  }
 }
 .section {
   padding-block: 86px;
@@ -356,18 +443,33 @@ h2 {
 }
 .filters button {
   min-height: 44px;
+  position: relative;
   font-size: 15px;
   font-weight: 650;
   padding: 0 17px;
-  border-radius: 32px;
 }
-.filters button:hover {
-  background: var(--lav);
+
+.filters button svg {
+  position: absolute;
+  left: 9%;
+  bottom: 1px;
+  width: 82%;
+  height: 8px;
+  color: #f57351;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.25s var(--ease);
 }
-.filters [aria-pressed='true'],
-.filters [aria-pressed='true']:hover {
-  background: #27183b;
-  color: white;
+.filters [aria-pressed='true'] {
+  color: var(--purple);
+}
+.filters [aria-pressed='true'] svg {
+  stroke-dashoffset: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .filters button:hover {
+    color: var(--purple);
+  }
 }
 .gallery {
   display: grid;
@@ -486,7 +588,8 @@ footer {
   text-align: center;
 }
 footer .cta {
-  background: #ffdb52;
+  --stock: #ffdb52;
+  --edge: #d69225;
   color: #27183b;
   margin: 28px auto 60px;
 }
@@ -575,9 +678,7 @@ textarea {
   .actions {
     gap: 16px;
   }
-  .actions .cta {
-    padding: 0 19px;
-  }
+
   .catalogHead {
     align-items: start;
     flex-direction: column;
@@ -650,10 +751,8 @@ textarea {
   .bar .cta {
     min-height: 44px;
     font-size: 14px;
-    padding: 0 16px;
-  }
-  .bar .cta svg {
-    margin-left: 6px;
+    --stub: 39px;
+    padding-inline: 12px calc(var(--stub) + 12px);
   }
   .intro {
     display: flex;
@@ -693,10 +792,7 @@ textarea {
     margin-top: 20px;
     justify-content: center;
   }
-  .actions .cta {
-    min-height: 49px;
-    padding: 0 23px;
-  }
+
   .album {
     width: min(68%, 285px);
     margin: 0 7% 0 0;
@@ -785,10 +881,13 @@ textarea {
 }
 @media (max-width: 370px) {
   .bar .cta {
-    padding: 0 11px;
+    --stub: 32px;
+    --cut: 3px;
+    padding-inline: 8px calc(var(--stub) + 8px);
+    font-size: 13px;
   }
   .bar .cta svg {
-    display: none;
+    height: 16px;
   }
   .filters button {
     padding: 0 7px;
@@ -797,11 +896,21 @@ textarea {
     bottom: -26%;
   }
   .pad .cta {
-    padding: 0 10px;
+    --stub: 44px;
+    padding-inline: 10px calc(10px + var(--stub));
     font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cta:hover,
+  .cta:active {
+    translate: none;
+  }
+  .cta:hover svg,
+  .actions .cta:hover svg,
+  .next:hover svg {
+    transform: none;
+  }
   *,
   *::before,
   *::after {
@@ -848,7 +957,7 @@ footer a svg:not(.star) {
     font-size: 13px;
   }
   .bar .cta {
-    padding-inline: 16px;
+    padding-inline: 12px calc(var(--stub) + 12px);
     font-size: 14px;
   }
   .bar {

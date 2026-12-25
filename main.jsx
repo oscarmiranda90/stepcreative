@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Button } from '@base-ui/react/button';
 import { createRoot } from 'react-dom/client';
 import { motion, useReducedMotion } from 'motion/react';
 import '@fontsource-variable/dm-sans';
@@ -101,6 +102,22 @@ const star = (
   </svg>
 );
 function Icon({ type = 'arrow' }) {
+  if (type === 'arrow')
+    return (
+      <svg
+        width="32"
+        height="22"
+        viewBox="0 0 36 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M2 16Q16 7 33 11M24 3Q27 8 33 11Q26 14 23 21" />
+      </svg>
+    );
   return (
     <svg
       aria-hidden="true"
@@ -116,7 +133,6 @@ function Icon({ type = 'arrow' }) {
       <path
         d={
           {
-            arrow: 'M5 12h14m-6-6 6 6-6 6',
             out: 'M5 19 19 5M6 5h13v13',
             close: 'M5 5l14 14M19 5 5 19',
             menu: 'M3 8h18M3 16h18',
@@ -251,12 +267,12 @@ function Album() {
         <div className="tape" />
         <Balloon name="flower" />
       </div>
-      <button className="next" onClick={next} aria-label="Siguiente foto">
+      <Button className="next" onClick={next} aria-label="Siguiente foto">
         <span aria-live="polite">
           <b key={i}>0{i + 1}</b> / 04
         </span>
         <Icon />
-      </button>
+      </Button>
       <Balloon name="star" />
     </div>
   );
@@ -305,9 +321,9 @@ function Quote({ item, close }) {
       }}
     >
       <div className="sheet">
-        <button className="close" aria-label="Cerrar" onClick={dismiss}>
+        <Button className="close" aria-label="Cerrar" onClick={dismiss}>
           <Icon type="close" />
-        </button>
+        </Button>
         {item && <img src={image(item)} alt={item[1]} />}
         <div className="pad">
           <h2 id="quote-title">{item?.[1] || 'Cotizar una idea'}</h2>
@@ -330,8 +346,7 @@ function Quote({ item, close }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Icon type="chat" />
-            Abrir WhatsApp
+            Abrir WhatsApp <Icon type="chat" />
           </a>
         </div>
       </div>
@@ -409,7 +424,7 @@ function App() {
               </a>
             ))}
           </nav>
-          <button
+          <Button
             className="cta"
             onClick={(e) => {
               toggle(false);
@@ -418,8 +433,8 @@ function App() {
           >
             Cotizar
             <Icon type="chat" />
-          </button>
-          <button
+          </Button>
+          <Button
             className="menu"
             aria-label="Menú"
             aria-controls="nav"
@@ -427,7 +442,7 @@ function App() {
             onClick={() => toggle(!menu)}
           >
             <Icon type={menu ? 'close' : 'menu'} />
-          </button>
+          </Button>
         </div>
       </header>
       <main id="contenido-principal">
@@ -486,7 +501,7 @@ function App() {
             <h2>Creaciones</h2>
             <div className="filters" role="group" aria-label="Filtrar por tipo">
               {['Todo', 'Fiestas', 'Papelería', 'Tote bags'].map((f) => (
-                <button
+                <Button
                   key={f}
                   aria-pressed={filter === f}
                   onClick={(e) => {
@@ -495,7 +510,21 @@ function App() {
                   }}
                 >
                   {f}
-                </button>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 12"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M3 9 Q37 0 97 5 Q79 5 68 10"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      fill="none"
+                      pathLength="1"
+                    />
+                  </svg>
+                </Button>
               ))}
             </div>
           </div>
@@ -546,7 +575,7 @@ function App() {
                 Un PDF en carta o A4 para recortar y armar. Según el tema,
                 incluye banderines, etiquetas, cajitas, conos o toppers.
               </p>
-              <button
+              <Button
                 className="cta"
                 onClick={(e) =>
                   open(
@@ -561,7 +590,7 @@ function App() {
                 }
               >
                 Consultar temas <Icon type="out" />
-              </button>
+              </Button>
             </div>
           </div>
         </section>
@@ -612,9 +641,9 @@ function App() {
       <footer>
         <div className="wrap">
           <h2>¿Qué vas a celebrar?</h2>
-          <button className="cta" onClick={(e) => open(null, e.currentTarget)}>
+          <Button className="cta" onClick={(e) => open(null, e.currentTarget)}>
             Cotizar por WhatsApp <Icon type="chat" />
-          </button>
+          </Button>
           <div>
             <Logo />
             <a href={instagram}>
