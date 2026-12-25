@@ -1,0 +1,9 @@
+node_modules/
+dist/
+StepCreative.html
+
+.wrangler/
+.env*
+.dev.vars*
+.DS_Store
+*.log

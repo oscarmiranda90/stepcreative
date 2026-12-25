@@ -1,0 +1,2 @@
+# StepCreative
+Versión independiente de la página pública de stepfcreative.vercel.app. Estudio de papelería en Caracas que personaliza fiestas y regalos para Venezuela. Quien llega desde Instagram necesita ver ejemplos reales y poder pedir una cotización por WhatsApp con el producto y la fecha. Distinguir bien los archivos PDF de los productos físicos. Conservar fotos, nombre, morado, Instagram, WhatsApp e información de compra. Sin precios inventados, pagos ni pedidos automáticos.
