@@ -5,9 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import '@fontsource/caveat/latin-600.css';
-import ColorBends from './ColorBends';
 import LiquidDrag from './LiquidDrag';
-import BlurText from './BlurText';
 import './styles.css';
 
 const products = [
@@ -161,22 +159,25 @@ function Balloon({ name }) {
   );
 }
 const samples = [
-  ['Gorritos', 0, '#f6cedd', '#672347'],
-  ['Toppers 3D', 1, '#f6dfb5', '#562546'],
-  ['Mini toppers', 2, '#bce6df', '#193c42'],
-  ['Kit de fiesta', 4, '#cfccf7', '#422070'],
-].map(([title, id, background, color]) => ({
-  title,
-  image: image(products[id]),
-  alt: {
-    0: 'Con la cara del cumpleañero',
-    1: 'Con foto y edad en relieve',
-    2: 'Para decorar los pasapalos',
-    4: 'Gorritos y toppers a juego',
-  }[id],
-  background,
-  color,
-}));
+  {
+    title: 'Diseños\nmemorables',
+    image: image(products[0]),
+    alt: 'Gorritos con la cara del cumpleañero',
+    background: '#e5d9fa',
+  },
+  {
+    title: 'Kits de\npapelería',
+    image: image(products[4]),
+    alt: 'Gorritos y toppers personalizados a juego',
+    background: '#f7d7d8',
+  },
+  {
+    title: 'Memes y\ntoppers',
+    image: image(products[1]),
+    alt: 'Topper en capas con foto y edad',
+    background: '#ffdfbd',
+  },
+];
 function usePaperReveals(reduce) {
   useEffect(() => {
     if (reduce || !window.IntersectionObserver) return;
@@ -197,28 +198,6 @@ function usePaperReveals(reduce) {
   }, [reduce]);
 }
 
-function Showcase() {
-  return (
-    <div className="showcase">
-      <LiquidDrag
-        items={samples}
-        ariaLabel="Trabajos de StepCreative"
-        fontFamily='"DM Sans Variable", sans-serif'
-        fontWeight={850}
-        titleSize={0.91}
-        imageSize={1.16}
-        duration={0.78}
-        dragSensitivity={1.25}
-        draggable
-        keyboard
-        showArrows
-        loop
-      />
-      <Balloon name="flower" />
-      <Balloon name="star" />
-    </div>
-  );
-}
 function Quote({ item, close }) {
   const reduce = useReducedMotion();
   function dismiss(e) {
@@ -390,57 +369,37 @@ function App() {
       </header>
       <main id="contenido-principal">
         <section className="hero">
-          {!reduce && <ColorBends />}
-          <div className="wrap intro">
-            <div className="copy">
-              <div className="over">{star} Kits de papelería para fiestas</div>
-              <h1 aria-label="Su fiesta, sus memes.">
-                {reduce ? (
-                  <span style={{ display: 'block' }}>Su fiesta,</span>
-                ) : (
-                  <BlurText
-                    text="Su fiesta,"
-                    delay={64}
-                    distance={12}
-                    blur={5}
-                    stepDuration={0.22}
-                  />
-                )}
-                <em>
-                  sus memes.
-                  <svg
-                    viewBox="0 0 410 24"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M6 18Q194 -4 403 12Q302 10 259 21"
-                      fill="none"
-                      stroke="#ff785c"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </em>
-              </h1>
-              <p>
-                Hacemos gorritos, toppers y cajitas con las fotos más graciosas
-                del cumpleañero y sus temas favoritos.
-              </p>
-              <div className="actions">
-                <Button
-                  className="cta"
-                  onClick={(e) => open(products[4], e.currentTarget)}
-                >
-                  Cotizar mi kit <Icon />
-                </Button>
-                <a className="kits-link" href="#kits">
-                  Ver kits en PDF
-                </a>
-              </div>
+          <LiquidDrag
+            items={samples}
+            ariaLabel="Ideas para tu celebración"
+            fontFamily='"DM Sans Variable", sans-serif'
+            fontWeight={850}
+            duration={0.9}
+            dragSensitivity={1.35}
+            autoPlayMs={4600}
+            artwork={
+              <>
+                <Balloon name="flower" />
+                <Balloon name="star" />
+              </>
+            }
+          >
+            <p>
+              Personalizamos el kit con las fotos, los memes y los temas
+              favoritos del cumpleañero.
+            </p>
+            <div className="actions">
+              <Button
+                className="cta"
+                onClick={(e) => open(products[4], e.currentTarget)}
+              >
+                Cotizar mi kit <Icon />
+              </Button>
+              <a className="kits-link" href="#kits">
+                Ver kits en PDF
+              </a>
             </div>
-            <Showcase />
-          </div>
+          </LiquidDrag>
         </section>
         <section className="wrap section" id="creaciones">
           <div className="catalogHead">
@@ -456,20 +415,6 @@ function App() {
                   }}
                 >
                   {f}
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 100 12"
-                    preserveAspectRatio="none"
-                  >
-                    <path
-                      d="M3 9 Q37 0 97 5 Q79 5 68 10"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      fill="none"
-                      pathLength="1"
-                    />
-                  </svg>
                 </Button>
               ))}
             </div>

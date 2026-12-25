@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+} from 'react';
 import './LiquidDrag.css';
 
 export type LiquidDragItem = {
@@ -14,6 +20,9 @@ export type LiquidDragItem = {
 
 export type LiquidDragProps = {
   items?: LiquidDragItem[];
+  children?: ReactNode;
+  artwork?: ReactNode;
+  autoPlayMs?: number;
   initialIndex?: number;
   draggable?: boolean;
   rotateImages?: boolean;
@@ -54,6 +63,7 @@ uniform vec2 sizes;
 uniform bool rotateImages;
 uniform vec3 layoutA, layoutB;
 uniform vec3 effects;
+uniform vec4 heading, photo;
 uniform float aspect, progress, velocity, pointerY;
 
 float bell(float x) { return exp(-x * x); }
@@ -68,23 +78,21 @@ vec3 layer(sampler2D tex, vec2 p, float split, vec3 base) {
 }
 
 vec3 slide(vec2 p, float offset, vec3 bg, sampler2D title, sampler2D product, vec3 metrics, float split) {
-  float scale = min(1.0, aspect / 1.9);
-  float unit = min(1.0, aspect * 0.8);
-  vec2 light = (p - vec2(0.5 - offset * 0.2, 0.30)) * vec2(aspect, 1.0);
-  vec3 color = bg + 0.094 * exp(-2.55 * dot(light, light));
-
-  vec2 t = (p - vec2(0.5 - offset * 0.2422, 0.142 + 0.084 * abs(offset))) * vec2(aspect, 1.0);
-  t.y += 0.07 * offset * t.x;
-  float textWidth = min(0.26 * scale * metrics.x, 0.82 * aspect) * sizes.x;
-  vec2 q = t / max(0.001, textWidth) * vec2(1.0, metrics.y) + 0.5;
-  color = layer(title, q, split / max(0.001, textWidth), color);
-
-  vec2 i = (p - vec2(0.5 - offset * 0.26, 0.572)) * vec2(aspect, 1.0);
+  vec2 light = (p - photo.xy) * vec2(aspect,1.);
+  vec3 color = mix(bg, vec3(1.,.985,1.), .33 * smoothstep(.8,1.,1.-p.y));
+  color += 0.082 * exp(-2.55 * dot(light,light));
+  color += vec3(.04,.027,.055) * bell((p.x + p.y*.24 - .29 - offset*.12)*4.);
+  vec2 t = (p - heading.xy) / (heading.zw * sizes.x);
+  t.x += offset * .38;
+  t.y += .025 * offset * t.x;
+  color = layer(title, t+.5, split / heading.z, color);
+  vec2 i = (p - photo.xy) * vec2(aspect,1.);
+  i.x += offset * photo.w * .55;
   if (rotateImages) {
     float a = offset * 0.52;
     i = mat2(cos(a), -0.74 * sin(a), 1.35 * sin(a), cos(a)) * i;
   }
-  float side = max(0.001, 1.094 * unit * sizes.y * metrics.z);
+  float side = max(0.001, photo.w * sizes.y * metrics.z / .615);
   return layer(product, i / side + 0.5, split / side, color);
 }
 
@@ -184,6 +192,8 @@ function createRenderer(
   if (!program) return null;
   const uniforms: Record<string, WebGLUniformLocation | null> = {};
   for (const key of [
+    'heading',
+    'photo',
     'aspect',
     'progress',
     'velocity',
@@ -211,6 +221,34 @@ function createRenderer(
   swatch.canvas.width = swatch.canvas.height = 1;
   const cache = new Map<number, Slide>();
   let lastFont = '';
+  const headline =
+    canvas.parentElement!.querySelector<HTMLElement>('.hero-lead')!;
+  const artwork =
+    canvas.parentElement!.querySelector<HTMLElement>('.hero-print')!;
+  let centered = false;
+  let titleBox = [0, 0, 0, 0],
+    imageBox = [0, 0, 0, 0];
+  function box(el: HTMLElement) {
+    const area = canvas.getBoundingClientRect(),
+      r = el.getBoundingClientRect();
+    return [
+      (r.left - area.left + r.width / 2) / area.width,
+      (r.top - area.top + r.height / 2) / area.height,
+      r.width / area.width,
+      r.height / area.height,
+    ];
+  }
+  let measureKey = '';
+  function measure(font: string) {
+    const key = canvas.width + 'x' + canvas.height + font;
+    if (key === measureKey) return;
+    measureKey = key;
+    titleBox = box(headline);
+    imageBox = box(artwork);
+    centered = getComputedStyle(headline).textAlign === 'center';
+    lastFont = font;
+    cache.forEach((entry, index) => paintTitle(index, entry));
+  }
 
   function upload(texture: WebGLTexture) {
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -227,36 +265,31 @@ function createRenderer(
 
   function paintTitle(index: number, entry: Slide) {
     const { title, color, background } = items[index];
-    const mark = title.endsWith('™');
-    const text = mark ? title.slice(0, -1) : title;
-    buffer.width = Math.round(clamp(canvas.width * 1.5, 960, 1536));
-    buffer.height = Math.round(buffer.width / 3);
+    const w = headline.clientWidth,
+      h = headline.clientHeight;
+    const ratio = Math.min(3, 1800 / w);
+    buffer.width = Math.round(w * ratio);
+    buffer.height = Math.round(h * ratio);
     swatch.fillStyle = background || '#d4d7e5';
     swatch.fillRect(0, 0, 1, 1);
     entry.bg = Array.from(
       swatch.getImageData(0, 0, 1, 1).data.slice(0, 3),
       (v) => v / 255,
     );
+    ctx.scale(ratio, ratio);
     ctx.font = lastFont;
-    ctx.letterSpacing = '-8px';
-    const width = ctx.measureText(text).width;
-    const fullWidth = Math.max(730, width + (mark ? 132 : 48));
-    const h = ctx.measureText('H').actualBoundingBoxAscent;
-    const scale = buffer.width / fullWidth;
-    ctx.translate(buffer.width / 2, buffer.height / 2);
+    ctx.letterSpacing = '-9px';
+    const lines = title.split('\n');
+    const widest = Math.max(
+      ...lines.map((text) => ctx.measureText(text).width),
+    );
+    const scale = Math.min((w - 8) / widest, h / 410);
+    ctx.translate(centered ? w / 2 : 4, h / 2);
     ctx.scale(scale, scale);
-    ctx.fillStyle = color || '#171923';
-    ctx.fillText(text, -(width + 8) / 2, h / 2);
-    if (mark) {
-      ctx.font = 'bold 46px Arial, sans-serif';
-      ctx.letterSpacing = '0px';
-      ctx.fillText('™', width / 2 + 4, -h / 2 + 32);
-    }
-    entry.metrics = [
-      fullWidth / 200,
-      buffer.width / buffer.height,
-      items[index].imageScale ?? 1,
-    ];
+    ctx.textAlign = centered ? 'center' : 'left';
+    ctx.fillStyle = color || '#281736';
+    lines.forEach((line, i) => ctx.fillText(line, 0, (i - 0.5) * 186 + 60));
+    entry.metrics = [1, 1, items[index].imageScale ?? 1];
     upload(entry.title);
   }
 
@@ -334,7 +367,7 @@ function createRenderer(
 
   return {
     resetFont() {
-      lastFont = '';
+      measureKey = '';
     },
     draw(
       position: number,
@@ -353,10 +386,7 @@ function createRenderer(
         fontWeight,
       } = options;
       const font = `${fontWeight} 200px ${fontFamily}`;
-      if (lastFont !== font) {
-        lastFont = font;
-        cache.forEach((entry, index) => paintTitle(index, entry));
-      }
+      measure(font);
       const base = Math.floor(position);
       const progress = position - base;
       const current = at(base),
@@ -378,6 +408,8 @@ function createRenderer(
 
       bind(a, 0);
       bind(b, 2);
+      gl.uniform4fv(uniforms.heading, titleBox);
+      gl.uniform4fv(uniforms.photo, imageBox);
       gl.uniform3fv(uniforms.bgA, a.bg);
       gl.uniform3fv(uniforms.bgB, b.bg);
       gl.uniform3fv(uniforms.layoutA, a.metrics);
@@ -402,6 +434,9 @@ function createRenderer(
 
 export default function LiquidDrag({
   items = [],
+  children,
+  artwork,
+  autoPlayMs = 0,
   initialIndex = 0,
   draggable = true,
   rotateImages = false,
@@ -450,6 +485,28 @@ export default function LiquidDrag({
   const start = clamp(Math.round(initialIndex), 0, Math.max(0, count - 1));
   const [index, setIndex] = useState(start);
   const [fallback, setFallback] = useState(true);
+  const [paused, setPaused] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    if (!autoPlayMs || paused || count < 2) return;
+    const host = root.current!;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stop = () => setPaused(true);
+    motion.addEventListener('change', stop);
+    const timer = window.setInterval(() => {
+      if (document.hidden || document.querySelector('dialog[open]')) return;
+      const r = host.getBoundingClientRect();
+      if (r.bottom < r.height * 0.55 || r.top > innerHeight * 0.6) return;
+      controls.current?.go(1);
+    }, autoPlayMs);
+    return () => {
+      clearInterval(timer);
+      motion.removeEventListener('change', stop);
+    };
+  }, [autoPlayMs, count, paused]);
 
   useEffect(() => {
     latest.current = options;
@@ -624,9 +681,10 @@ export default function LiquidDrag({
         e.button !== 0 ||
         !latest.current.draggable ||
         count < 2 ||
-        (e.target as Element).closest('button')
+        (e.target as Element).closest('button,a')
       )
         return;
+      setPaused(true);
       const bounds = host.getBoundingClientRect();
       host.setPointerCapture(e.pointerId);
       host.style.cursor = 'grabbing';
@@ -652,8 +710,8 @@ export default function LiquidDrag({
         ((x - e.clientX) * latest.current.dragSensitivity) / bounds.width;
       const value = clamp(
         origin + delta,
-        Math.ceil(origin) - 1,
-        Math.floor(origin) + 1,
+        Math.round(origin) - 1,
+        Math.round(origin) + 1,
       );
       const next = latest.current.loop ? value : at(value);
       const speed =
@@ -675,11 +733,9 @@ export default function LiquidDrag({
         Math.abs(delta) > 0.025;
       const advance =
         e.type === 'pointerup' && (Math.abs(delta) > 0.15 || flick);
-      const to = advance
-        ? delta > 0
-          ? Math.floor(origin) + 1
-          : Math.ceil(origin) - 1
-        : Math.round(origin);
+      // When a swipe interrupts a nearly finished tween, start at the
+      // nearest visible slide, not the previous integer boundary.
+      const to = Math.round(origin) + (advance ? Math.sign(delta) : 0);
       drag = null;
       host.style.cursor = latest.current.draggable ? 'grab' : '';
       animate(to, true);
@@ -703,8 +759,10 @@ export default function LiquidDrag({
     }
 
     controls.current = { go, refresh };
-    const observer = new ResizeObserver(refresh);
+    const observer = new ResizeObserver(fontsReady);
     observer.observe(host);
+    observer.observe(host.querySelector('.hero-lead')!);
+    observer.observe(host.querySelector('.hero-print')!);
     document.fonts?.addEventListener('loadingdone', fontsReady);
     host.addEventListener('pointerdown', down);
     host.addEventListener('pointermove', move);
@@ -755,6 +813,7 @@ export default function LiquidDrag({
           return;
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
           e.preventDefault();
+          setPaused(true);
           controls.current?.go(e.key === 'ArrowRight' ? 1 : -1);
         }
       }}
@@ -771,67 +830,93 @@ export default function LiquidDrag({
         className="liquid-drag__canvas"
         style={{ visibility: fallback ? 'hidden' : 'visible' }}
       />
-      {fallback && (
-        <div className="liquid-drag__fallback" aria-hidden="true">
-          <span
-            style={{
-              fontFamily,
-              fontWeight,
-              color: item.color || '#171923',
-              fontSize: `min(${titleSize * 10}cqw, ${titleSize * 11}cqh)`,
-            }}
-          >
-            {item.title}
-          </span>
-          <img
-            alt=""
-            src={item.image}
-            draggable={false}
-            style={{
-              transform: `translate(-50%, -50%) scale(${imageSize * (item.imageScale ?? 1)})`,
-            }}
-          />
+      <div className="wrap intro">
+        <div className="copy">
+          <h1>
+            <span className="hero-lead" style={{ opacity: fallback ? 1 : 0 }}>
+              {item.title}
+            </span>{' '}
+            <em>para tu celebración.</em>
+          </h1>
+          {children}
         </div>
-      )}
-      <div className="liquid-drag__dots" aria-hidden="true">
-        {items.map((slide, i) => (
-          <i key={slide.title} data-active={i === index} />
-        ))}
-      </div>
-      <span
-        className="liquid-drag__status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {index + 1} de {count}. {item.title} {item.alt}
-      </span>
-      {showArrows &&
-        count > 1 &&
-        ([-1, 1] as const).map((step) => (
-          <button
-            key={step}
-            type="button"
-            className={`liquid-drag__arrow liquid-drag__${step < 0 ? 'prev' : 'next'}`}
-            aria-label={step < 0 ? 'Trabajo anterior' : 'Trabajo siguiente'}
-            disabled={!loop && (index + step < 0 || index + step >= count)}
-            onClick={() => controls.current?.go(step)}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              style={{ transform: step < 0 ? 'rotate(180deg)' : undefined }}
+        <div className="hero-visual">
+          <div className="hero-print">
+            {fallback && <img src={item.image} alt="" draggable={false} />}
+          </div>
+          {artwork}
+          <div className="liquid-controls">
+            <div className="liquid-drag__dots" aria-hidden="true">
+              {items.map((slide, i) => (
+                <i key={slide.title} data-active={i === index} />
+              ))}
+            </div>
+            <span
+              className="liquid-drag__status"
+              aria-live={paused ? 'polite' : 'off'}
+              aria-atomic="true"
             >
-              <path d="M5 12h14m-6-6 6 6-6 6" />
-            </svg>
-          </button>
-        ))}
+              {index + 1} de {count}. {item.title} {item.alt}
+            </span>
+            {showArrows &&
+              count > 1 &&
+              ([-1, 1] as const).map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  className={`liquid-drag__arrow liquid-drag__${step < 0 ? 'prev' : 'next'}`}
+                  aria-label={
+                    step < 0 ? 'Trabajo anterior' : 'Trabajo siguiente'
+                  }
+                  disabled={
+                    !loop && (index + step < 0 || index + step >= count)
+                  }
+                  onClick={() => {
+                    setPaused(true);
+                    controls.current?.go(step);
+                  }}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    style={{
+                      transform: step < 0 ? 'rotate(180deg)' : undefined,
+                    }}
+                  >
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </button>
+              ))}
+            {autoPlayMs > 0 && (
+              <button
+                type="button"
+                className="liquid-toggle"
+                aria-label={paused ? 'Reanudar carrusel' : 'Pausar carrusel'}
+                onClick={() => setPaused((v) => !v)}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={paused ? 'M4 2L14 8 4 14Z' : 'M4 3h3v10H4zM9 3h3v10H9z'}
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
