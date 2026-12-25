@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Button } from '@base-ui/react/button';
 import { createRoot } from 'react-dom/client';
 import { motion, useReducedMotion } from 'motion/react';
@@ -178,9 +178,9 @@ const samples = [
     background: '#ffdfbd',
   },
 ];
-function usePaperReveals(reduce) {
+function usePaperReveals(reduce, cover) {
   useEffect(() => {
-    if (reduce || !window.IntersectionObserver) return;
+    if (cover || reduce || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
@@ -195,57 +195,124 @@ function usePaperReveals(reduce) {
       .querySelectorAll('.present, .steps article')
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [reduce]);
+  }, [reduce, cover]);
 }
 
-function useGalleryReveal(reduce, filter) {
-  useEffect(() => {
-    if (reduce || !window.IntersectionObserver) return;
-    const cards = document.querySelectorAll('.gallery button');
-    const threshold = 0.45;
-    // Observe the stationary button so the photo's entrance cannot retrigger it.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const {
-          target,
-          intersectionRatio,
-          boundingClientRect,
-          rootBounds,
-        } of entries) {
-          if (
-            boundingClientRect.top >= (rootBounds?.bottom ?? window.innerHeight)
-          ) {
-            target.classList.add('waiting');
-          } else if (
-            intersectionRatio >= threshold ||
-            boundingClientRect.top <= 0
-          ) {
-            target.classList.remove('waiting');
-          }
-        }
-      },
-      { threshold: [0, threshold] },
-    );
+const categories = new Map([
+  ['creaciones', 'Todo'],
+  ['que-hacemos', 'Todo'],
+  ['tote-bags', 'Tote bags'],
+  ['fiestas-personalizadas', 'Fiestas'],
+]);
+function currentSection() {
+  const id = location.hash.slice(1);
+  return categories.has(id) || ['kits', 'como-comprar', 'envios'].includes(id)
+    ? id
+    : 'inicio';
+}
 
-    // Tall screens can expose an entire row before the visitor scrolls.
-    const start = () => {
-      if (window.scrollY < 64) return;
-      window.removeEventListener('scroll', start);
-      cards.forEach((card) => observer.observe(card));
+// Only the cover interprets a vertical gesture as navigation. Keep the
+// remaining momentum of that wheel gesture out of the newly opened page.
+function useCoverNavigation(enabled) {
+  useEffect(() => {
+    if (!enabled) return;
+    let touch = null,
+      distance = 0,
+      last = 0;
+    const canLeave = () =>
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 2;
+    const enter = () => {
+      location.hash = 'creaciones';
     };
-    const boundary = window.scrollY < 64 ? 0 : window.innerHeight;
-    for (const card of cards) {
-      const { top, height } = card.getBoundingClientRect();
-      card.classList.toggle('waiting', top + height * threshold > boundary);
+    function wheel(event) {
+      if (
+        event.ctrlKey ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        !canLeave()
+      )
+        return;
+      if (event.deltaY <= 0) {
+        distance = 0;
+        return;
+      }
+      event.preventDefault();
+      if (event.timeStamp - last > 160) distance = 0;
+      last = event.timeStamp;
+      distance +=
+        event.deltaY *
+        (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+      if (distance < 18) return;
+      window.removeEventListener('wheel', wheel);
+      let timeout;
+      const release = () => window.removeEventListener('wheel', tail);
+      function tail(e) {
+        if (e.ctrlKey || e.deltaY <= 0) {
+          release();
+          return;
+        }
+        e.preventDefault();
+        clearTimeout(timeout);
+        timeout = setTimeout(release, 105);
+      }
+      window.addEventListener('wheel', tail, { passive: false });
+      timeout = setTimeout(release, 105);
+      setTimeout(release, 650);
+      enter();
     }
-    window.addEventListener('scroll', start, { passive: true });
-    start();
-    return () => {
-      window.removeEventListener('scroll', start);
-      observer.disconnect();
-      cards.forEach((card) => card.classList.remove('waiting'));
-    };
-  }, [reduce, filter]);
+    function start(e) {
+      touch = e.touches.length === 1 && canLeave() ? e.touches[0] : null;
+    }
+    function move(e) {
+      if (!touch || e.touches.length !== 1) return;
+      const point = e.touches[0];
+      if (
+        e.cancelable &&
+        touch.clientY - point.clientY > Math.abs(touch.clientX - point.clientX)
+      )
+        e.preventDefault();
+    }
+    function finish(e) {
+      if (!touch || e.touches.length) return;
+      const end = e.changedTouches[0];
+      const dy = touch.clientY - end.clientY,
+        dx = Math.abs(touch.clientX - end.clientX);
+      touch = null;
+      if (dy > 42 && dy > dx * 1.35) enter();
+    }
+    function key(e) {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.shiftKey ||
+        e.repeat ||
+        !canLeave()
+      )
+        return;
+      if (e.key === ' ' && e.target.closest('button,a')) return;
+      if (['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) {
+        e.preventDefault();
+        enter();
+      }
+    }
+    const controller = new AbortController();
+    const signal = controller.signal;
+    window.addEventListener('wheel', wheel, { passive: false, signal });
+    window.addEventListener('touchstart', start, { passive: true, signal });
+    window.addEventListener('touchmove', move, { passive: false, signal });
+    window.addEventListener('touchend', finish, { passive: true, signal });
+    window.addEventListener(
+      'touchcancel',
+      () => {
+        touch = null;
+      },
+      { signal },
+    );
+    window.addEventListener('keydown', key, { signal });
+    return () => controller.abort();
+  }, [enabled]);
 }
 
 function Quote({ item, close }) {
@@ -326,12 +393,14 @@ function Quote({ item, close }) {
   );
 }
 function App() {
-  const [filter, setFilter] = useState('Todo'),
+  const [section, setSection] = useState(currentSection);
+  const cover = section === 'inicio';
+  const [filter, setFilter] = useState(() => categories.get(section) ?? 'Todo'),
     [modal, setModal] = useState(false),
     [menu, toggle] = useState(false),
     reduce = useReducedMotion();
-  usePaperReveals(reduce);
-  useGalleryReveal(reduce, filter);
+  usePaperReveals(reduce, cover);
+  useCoverNavigation(cover && modal === false && !menu);
   const opener = useRef(null);
   const [animateFilter, setAnimateFilter] = useState(true);
   useEffect(() => {
@@ -347,23 +416,35 @@ function App() {
     opener.current?.focus({ preventScroll: true });
     setModal(item);
   }
-  function navigate() {
-    const id = location.hash.slice(1);
-    const alias = {
-      'tote-bags': 'Tote bags',
-      'fiestas-personalizadas': 'Fiestas',
-      'que-hacemos': 'Todo',
-    }[id];
-    if (alias) setFilter(alias);
-    requestAnimationFrame(() =>
-      document.getElementById(alias ? 'creaciones' : id)?.scrollIntoView(),
-    );
-  }
   useEffect(() => {
-    navigate();
-    window.addEventListener('hashchange', navigate);
-    return () => window.removeEventListener('hashchange', navigate);
+    function route() {
+      if (location.hash === '#contenido-principal') return;
+      const id = currentSection();
+      toggle(false);
+      if (categories.has(id)) setFilter(categories.get(id));
+      setSection(id);
+    }
+    window.addEventListener('hashchange', route);
+    return () => window.removeEventListener('hashchange', route);
   }, []);
+  const previous = useRef(null);
+  useLayoutEffect(() => {
+    const target = categories.has(section) ? 'creaciones' : section;
+    const changedPage = previous.current !== cover;
+    if (changedPage) {
+      if (target === 'inicio' || target === 'creaciones')
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      else
+        document
+          .getElementById(target)
+          ?.scrollIntoView({ behavior: 'instant' });
+      if (previous.current !== null)
+        document.querySelector('main')?.focus({ preventScroll: true });
+    } else if (categories.has(section)) {
+      window.scrollTo({ top: 0 });
+    }
+    previous.current = cover;
+  }, [section, cover]);
   return (
     <div id="inicio">
       <a className="skip" href="#contenido-principal">
@@ -388,7 +469,7 @@ function App() {
                   if (id === 'creaciones') setFilter('Todo');
                   if (id === 'tote-bags') {
                     setFilter('Tote bags');
-                    document.getElementById('creaciones').scrollIntoView();
+                    document.getElementById('creaciones')?.scrollIntoView();
                   }
                 }}
                 href={'#' + id}
@@ -418,183 +499,201 @@ function App() {
           </Button>
         </div>
       </header>
-      <main id="contenido-principal">
-        <section className="hero">
-          <LiquidDrag
-            items={samples}
-            ariaLabel="Ideas para tu celebración"
-            fontFamily='"DM Sans Variable", sans-serif'
-            fontWeight={850}
-            duration={0.9}
-            dragSensitivity={1.35}
-            autoPlayMs={4600}
-            artwork={
-              <>
-                <Balloon name="flower" />
-                <Balloon name="star" />
-              </>
-            }
-          >
-            <p>
-              Personalizamos el kit con las fotos, los memes y los temas
-              favoritos del cumpleañero.
-            </p>
-            <div className="actions">
-              <Button
-                className="cta"
-                onClick={(e) => open(products[4], e.currentTarget)}
-              >
-                Cotizar mi kit <Icon />
-              </Button>
-              <a className="kits-link" href="#kits">
-                Ver kits en PDF
-              </a>
-            </div>
-          </LiquidDrag>
-        </section>
-        <section className="wrap section" id="creaciones">
-          <div className="catalogHead">
-            <h2>Creaciones</h2>
-            <div className="filters" role="group" aria-label="Filtrar por tipo">
-              {['Todo', 'Fiestas', 'Papelería', 'Tote bags'].map((f) => (
-                <Button
-                  key={f}
-                  aria-pressed={filter === f}
-                  onClick={(e) => {
-                    setAnimateFilter(e.detail > 0);
-                    setFilter(f);
-                  }}
-                >
-                  {f}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="gallery">
-            {products
-              .filter((p) => filter === 'Todo' || filter === p[2])
-              .map((p) => (
-                <motion.button
-                  layout={!reduce ? 'position' : false}
-                  layoutDependency={filter}
-                  transition={{
-                    layout: {
-                      duration: animateFilter ? 0.32 : 0,
-                      ease: [0.2, 0.8, 0.2, 1],
-                    },
-                  }}
-                  key={p[0]}
-                  onClick={(e) => open(p, e.currentTarget)}
-                >
-                  <div>
-                    <img src={image(p)} alt="" loading="lazy" />
-                  </div>
-                  <strong>
-                    {p[1]}
-                    <Icon type="out" />
-                  </strong>
-                </motion.button>
-              ))}
-          </div>
-        </section>
-        <section id="kits">
-          <div className="wrap kit">
-            <div className="present">
-              <div className="kitpic">
-                <img
-                  src={image(products[2])}
-                  loading="lazy"
-                  alt="Ejemplo de toppers impresos con tema de fresas"
-                />
-              </div>
-              <Balloon name="bow" />
-            </div>
-            <div>
-              <h2>
-                Kits <em>imprimibles</em>
-              </h2>
+      <main id="contenido-principal" tabIndex={-1}>
+        {cover ? (
+          <section className="hero">
+            <LiquidDrag
+              items={samples}
+              ariaLabel="Ideas para tu celebración"
+              fontFamily='"DM Sans Variable", sans-serif'
+              fontWeight={850}
+              duration={0.9}
+              dragSensitivity={1.35}
+              autoPlayMs={4600}
+              artwork={
+                <>
+                  <Balloon name="flower" />
+                  <Balloon name="star" />
+                </>
+              }
+            >
               <p>
-                Un PDF en carta o A4 para recortar y armar. Según el tema,
-                incluye banderines, etiquetas, cajitas, conos o toppers.
+                Personalizamos el kit con las fotos, los memes y los temas
+                favoritos del cumpleañero.
               </p>
-              <Button
-                className="cta"
-                onClick={(e) =>
-                  open(
-                    [
-                      'kit-party-30',
-                      'Kit imprimible',
-                      'PDF',
-                      'PDF a 300 dpi. La foto muestra el kit armado.',
-                    ],
-                    e.currentTarget,
-                  )
-                }
-              >
-                Consultar temas <Icon type="out" />
-              </Button>
+              <div className="actions">
+                <Button
+                  className="cta"
+                  onClick={(e) => open(products[4], e.currentTarget)}
+                >
+                  Cotizar mi kit <Icon />
+                </Button>
+                <a className="catalog-link" href="#creaciones">
+                  Ver creaciones
+                </a>
+              </div>
+            </LiquidDrag>
+          </section>
+        ) : (
+          <>
+            <section className="wrap section" id="creaciones">
+              <a href="#inicio" className="to-cover">
+                <Icon /> Portada
+              </a>
+              <div className="catalogHead">
+                <h2>Creaciones</h2>
+                <div
+                  className="filters"
+                  role="group"
+                  aria-label="Filtrar por tipo"
+                >
+                  {['Todo', 'Fiestas', 'Papelería', 'Tote bags'].map((f) => (
+                    <Button
+                      key={f}
+                      aria-pressed={filter === f}
+                      onClick={(e) => {
+                        setAnimateFilter(e.detail > 0);
+                        setFilter(f);
+                      }}
+                    >
+                      {f}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div className="gallery">
+                {products
+                  .filter((p) => filter === 'Todo' || filter === p[2])
+                  .map((p, i) => (
+                    <motion.button
+                      style={{ '--order': Math.min(i, 5) }}
+                      layout={!reduce ? 'position' : false}
+                      layoutDependency={filter}
+                      transition={{
+                        layout: {
+                          duration: animateFilter ? 0.32 : 0,
+                          ease: [0.2, 0.8, 0.2, 1],
+                        },
+                      }}
+                      key={p[0]}
+                      onClick={(e) => open(p, e.currentTarget)}
+                    >
+                      <div>
+                        <img src={image(p)} alt="" loading="lazy" />
+                      </div>
+                      <strong>
+                        {p[1]}
+                        <Icon type="out" />
+                      </strong>
+                    </motion.button>
+                  ))}
+              </div>
+            </section>
+            <section id="kits">
+              <div className="wrap kit">
+                <div className="present">
+                  <div className="kitpic">
+                    <img
+                      src={image(products[2])}
+                      loading="lazy"
+                      alt="Ejemplo de toppers impresos con tema de fresas"
+                    />
+                  </div>
+                  <Balloon name="bow" />
+                </div>
+                <div>
+                  <h2>
+                    Kits <em>imprimibles</em>
+                  </h2>
+                  <p>
+                    Un PDF en carta o A4 para recortar y armar. Según el tema,
+                    incluye banderines, etiquetas, cajitas, conos o toppers.
+                  </p>
+                  <Button
+                    className="cta"
+                    onClick={(e) =>
+                      open(
+                        [
+                          'kit-party-30',
+                          'Kit imprimible',
+                          'PDF',
+                          'PDF a 300 dpi. La foto muestra el kit armado.',
+                        ],
+                        e.currentTarget,
+                      )
+                    }
+                  >
+                    Consultar temas <Icon type="out" />
+                  </Button>
+                </div>
+              </div>
+            </section>
+            <section id="como-comprar" className="wrap section">
+              <h2>
+                Cómo <em>comprar</em>
+              </h2>
+              <div className="steps">
+                {[
+                  [
+                    'Escríbenos por WhatsApp',
+                    'Envíanos una foto de referencia, fecha, ciudad y cantidad.',
+                  ],
+                  [
+                    'Revisa la cotización',
+                    'Antes de pagar, confirma el diseño, el precio y la entrega.',
+                  ],
+                  [
+                    'Recibe tu pedido',
+                    'Entregas en Caracas y envíos a toda Venezuela por MRW o Zoom.',
+                  ],
+                ].map(([t, d], i) => (
+                  <article key={i} id={i === 2 ? 'envios' : undefined}>
+                    <b>0{i + 1}</b>
+                    <h3>{t}</h3>
+                    <p>{d}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <section className="wrap faq">
+              <h2>
+                ¿Alguna <em>duda?</em>
+              </h2>
+              <div>
+                {faq.map(([t, d]) => (
+                  <details key={t}>
+                    <summary>
+                      {t}
+                      <Icon type="plus" />
+                    </summary>
+                    <p>{d}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+      {!cover && (
+        <footer>
+          <div className="wrap">
+            <h2>¿Qué vas a celebrar?</h2>
+            <Button
+              className="cta"
+              onClick={(e) => open(null, e.currentTarget)}
+            >
+              Cotizar por WhatsApp <Icon type="chat" />
+            </Button>
+            <div>
+              <Logo />
+              <a href={instagram}>
+                Instagram <Icon type="out" />
+              </a>
+              <a href="#inicio">Volver arriba</a>
             </div>
           </div>
-        </section>
-        <section id="como-comprar" className="wrap section">
-          <h2>
-            Cómo <em>comprar</em>
-          </h2>
-          <div className="steps">
-            {[
-              [
-                'Escríbenos por WhatsApp',
-                'Envíanos una foto de referencia, fecha, ciudad y cantidad.',
-              ],
-              [
-                'Revisa la cotización',
-                'Antes de pagar, confirma el diseño, el precio y la entrega.',
-              ],
-              [
-                'Recibe tu pedido',
-                'Entregas en Caracas y envíos a toda Venezuela por MRW o Zoom.',
-              ],
-            ].map(([t, d], i) => (
-              <article key={i} id={i === 2 ? 'envios' : undefined}>
-                <b>0{i + 1}</b>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="wrap faq">
-          <h2>
-            ¿Alguna <em>duda?</em>
-          </h2>
-          <div>
-            {faq.map(([t, d]) => (
-              <details key={t}>
-                <summary>
-                  {t}
-                  <Icon type="plus" />
-                </summary>
-                <p>{d}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </main>
-      <footer>
-        <div className="wrap">
-          <h2>¿Qué vas a celebrar?</h2>
-          <Button className="cta" onClick={(e) => open(null, e.currentTarget)}>
-            Cotizar por WhatsApp <Icon type="chat" />
-          </Button>
-          <div>
-            <Logo />
-            <a href={instagram}>
-              Instagram <Icon type="out" />
-            </a>
-            <a href="#inicio">Volver arriba</a>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
       {modal !== false && <Quote item={modal} close={() => open(false)} />}
     </div>
   );

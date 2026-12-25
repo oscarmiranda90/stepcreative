@@ -801,23 +801,19 @@ article b {
   .unwrapped .kitpic {
     animation: land 0.48s var(--ease) backwards;
   }
+  #creaciones .catalogHead,
+  .to-cover {
+    animation: catalog-title 0.4s var(--ease) backwards;
+  }
   .gallery button > :is(div, strong) {
-    transition:
-      translate 0.58s var(--ease),
-      rotate 0.58s var(--ease),
-      opacity 0.42s ease-out;
+    animation: catalog-entry 0.58s var(--ease)
+      calc(0.12s + var(--order) * 0.065s) backwards;
   }
-  .gallery button:nth-child(even) > :is(div, strong) {
+  .gallery button:nth-child(even) {
     --angle: 3deg;
-    transition-delay: 0.065s;
   }
-  .gallery button.waiting:not(:focus-visible) > :is(div, strong) {
-    translate: 0 28px;
-    transition: none;
-  }
-  .gallery button.waiting:not(:focus-visible) > div {
-    rotate: var(--angle, -3deg);
-    opacity: 0.82;
+  .gallery button:focus-visible > :is(div, strong) {
+    animation: none;
   }
   .unwrapped .bow {
     animation: inflate 0.58s 0.15s backwards;
@@ -912,7 +908,7 @@ article b {
   transition-property: color, background;
 }
 
-.kits-link {
+.catalog-link {
   font-weight: 690;
   min-height: 44px;
   display: inline-flex;
@@ -932,7 +928,7 @@ article b {
     gap: 10px;
     font-size: 18px;
   }
-  .kits-link {
+  .catalog-link {
     font-size: 14px;
   }
 }
@@ -943,7 +939,46 @@ article b {
     gap: 5px;
     font-size: 17px;
   }
-  .kits-link {
+  .catalog-link {
     font-size: 13px;
+  }
+}
+
+#contenido-principal:focus {
+  outline: none;
+}
+#creaciones {
+  padding-top: clamp(12px, 2vw, 30px);
+}
+.to-cover {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  color: var(--purple);
+  font-weight: 680;
+}
+.to-cover svg {
+  width: 23px;
+  rotate: 180deg;
+}
+@keyframes catalog-title {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+@keyframes catalog-entry {
+  from {
+    opacity: 0;
+    translate: 0 54px;
+    rotate: var(--angle, -3deg);
+    scale: 0.94;
+  }
+}
+@media (max-width: 370px) {
+  .actions {
+    column-gap: 10px;
   }
 }
